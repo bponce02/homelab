@@ -57,7 +57,7 @@ services:
     depends_on:
       browser-extension:
         condition: service_completed_successfully
-    env_file: /opt/personal-management-browser/viewer.env
+    env_file: /etc/dokploy/personal-management-browser/viewer.env
     environment:
       NEKO_DESKTOP_SCREEN: 1600x900@30
       NEKO_MEMBER_PROVIDER: multiuser
