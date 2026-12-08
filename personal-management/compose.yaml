@@ -19,6 +19,7 @@ services:
       VAPID_CLAIMS_EMAIL: ${VAPID_CLAIMS_EMAIL}
       PUSH_NOTIFY_TOKEN: ${PUSH_NOTIFY_TOKEN}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
+      STAGEHAND_CDP_URL: http://browser:9223
       OPEN_SANDBOX_ENABLED: ${OPEN_SANDBOX_ENABLED:-False}
       OPEN_SANDBOX_DOMAIN: ${OPEN_SANDBOX_DOMAIN:-opensandbox:8090}
       OPEN_SANDBOX_API_KEY: ${OPEN_SANDBOX_API_KEY:?set OPEN_SANDBOX_API_KEY}
@@ -34,6 +35,53 @@ services:
     networks:
       - dokploy-network
       - hub-sandbox-control
+      - browser-control
+
+  browser-extension:
+    image: personal-management:main
+    pull_policy: never
+    restart: "no"
+    depends_on:
+      web:
+        condition: service_started
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ["cp -a /app/src/server/node_modules/@browserbasehq/stagehand/dist/extension/. /extension/ && chmod -R a+rX /extension"]
+    volumes:
+      - browser-extension:/extension
+    network_mode: none
+
+  browser:
+    image: ghcr.io/m1k1o/neko/chromium:latest
+    restart: unless-stopped
+    shm_size: 2gb
+    depends_on:
+      browser-extension:
+        condition: service_completed_successfully
+    env_file: /opt/personal-management-browser/viewer.env
+    environment:
+      NEKO_DESKTOP_SCREEN: 1600x900@30
+      NEKO_MEMBER_PROVIDER: multiuser
+      NEKO_WEBRTC_EPR: 52000-52100
+      NEKO_WEBRTC_ICELITE: "1"
+      NEKO_WEBRTC_NAT1TO1: 100.126.9.60
+    ports:
+      - "100.126.9.60:8095:8080"
+      - "100.126.9.60:52000-52100:52000-52100/udp"
+    volumes:
+      - browser-profile:/home/neko/.config/chromium
+      - browser-extension:/app/src/server/node_modules/@browserbasehq/stagehand/dist/extension:ro
+      - ./chromium.conf:/etc/neko/supervisord/chromium.conf:ro
+      - ./browser-policies.json:/etc/chromium/policies/managed/policies.json:ro
+    networks:
+      - browser-control
+
+  browser-cdp:
+    image: alpine/socat:latest
+    restart: unless-stopped
+    depends_on:
+      - browser
+    network_mode: service:browser
+    command: ["TCP-LISTEN:9223,fork,reuseaddr", "TCP:127.0.0.1:9222"]
 
 secrets:
   GIT_AUTH_TOKEN:
@@ -41,8 +89,11 @@ secrets:
 
 volumes:
   app-data:
+  browser-profile:
+  browser-extension:
 
 networks:
+  browser-control:
   dokploy-network:
     external: true
   hub-sandbox-control:
