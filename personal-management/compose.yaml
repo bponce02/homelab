@@ -76,12 +76,13 @@ services:
       - browser-control
 
   browser-cdp:
-    image: alpine/socat:latest
+    image: nginx:alpine
     restart: unless-stopped
     depends_on:
       - browser
     network_mode: service:browser
-    command: ["TCP-LISTEN:9223,fork,reuseaddr", "TCP:127.0.0.1:9222"]
+    volumes:
+      - ./browser-cdp.conf:/etc/nginx/conf.d/default.conf:ro
 
 secrets:
   GIT_AUTH_TOKEN:
