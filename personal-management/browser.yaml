@@ -1,0 +1,5 @@
+member:
+  provider: multiuser
+  multiuser:
+    user_password: ""
+    admin_password: ""

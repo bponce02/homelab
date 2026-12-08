@@ -57,8 +57,8 @@ services:
     depends_on:
       browser-extension:
         condition: service_completed_successfully
-    env_file: /etc/dokploy/personal-management-browser/viewer.env
     environment:
+      NEKO_CONFIG: /etc/neko/browser.yaml
       NEKO_DESKTOP_SCREEN: 1600x900@30
       NEKO_MEMBER_PROVIDER: multiuser
       NEKO_WEBRTC_EPR: 52000-52100
@@ -70,6 +70,7 @@ services:
     volumes:
       - browser-profile:/home/neko/.config/chromium
       - browser-extension:/app/src/server/node_modules/@browserbasehq/stagehand/dist/extension:ro
+      - ./browser.yaml:/etc/neko/browser.yaml:ro
       - ./chromium.conf:/etc/neko/supervisord/chromium.conf:ro
       - ./browser-policies.json:/etc/chromium/policies/managed/policies.json:ro
     networks:
